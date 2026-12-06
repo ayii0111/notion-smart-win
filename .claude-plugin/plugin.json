@@ -1,0 +1,8 @@
+{
+  "name": "notion-smart",
+  "version": "0.1.2",
+  "description": "攔截 Notion MCP 讀取：本機快取、長頁摘要與分層段落讀取、程式碼折疊、頁內搜尋、用戶修改偵測",
+  "author": {
+    "name": "ayii"
+  }
+}

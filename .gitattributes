@@ -1,0 +1,2 @@
+# Keep the CRLF line endings that Windows PowerShell scripts use.
+*.ps1 -text

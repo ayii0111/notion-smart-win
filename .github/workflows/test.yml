@@ -1,0 +1,51 @@
+name: Test
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shell: [powershell, pwsh]   # Windows PowerShell 5.1 and PowerShell 7
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Parse all scripts
+        run: |
+          $bad = 0
+          foreach ($f in Get-ChildItem -Recurse -Filter *.ps1) {
+            $errs = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile($f.FullName, [ref]$null, [ref]$errs)
+            foreach ($e in $errs) { Write-Host "$($f.Name): $e"; $bad++ }
+          }
+          if ($bad) { throw "$bad parse error(s)" }
+
+      - name: Install Claude Code
+        run: npm install -g @anthropic-ai/claude-code
+
+      - name: Validate the plugin
+        run: claude plugin validate .
+
+      - name: Install with irm | iex, check, uninstall
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Get-Content .\install.ps1 -Raw | Invoke-Expression
+          if (-not ((claude plugin list | Out-String) -match 'notion-smart@notion-smart-win')) { throw 'plugin not installed' }
+          Get-Content .\install.ps1 -Raw | Invoke-Expression   # second run updates
+          Get-Content .\uninstall.ps1 -Raw | Invoke-Expression
+          if ((claude plugin list | Out-String) -match 'notion-smart@notion-smart-win') { throw 'plugin not removed' }
+
+      - name: Install from file (.\install.ps1), uninstall
+        run: |
+          $ErrorActionPreference = 'Stop'
+          .\install.ps1
+          if (-not ((claude plugin list | Out-String) -match 'notion-smart@notion-smart-win')) { throw 'plugin not installed' }
+          .\uninstall.ps1
+          if ((claude plugin list | Out-String) -match 'notion-smart@notion-smart-win') { throw 'plugin not removed' }
